@@ -1,12 +1,438 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Website</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIMENSION — A 3D Experience</title>
+<meta name="description" content="An immersive 3D website built with Three.js">
+<style>
+  :root {
+    --bg: #050510;
+    --accent: #6c63ff;
+    --accent2: #00e5ff;
+    --text: #eaeaf2;
+    --muted: #8b8ba3;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+  }
+  /* ---------- UI layer ---------- */
+  .ui { position: relative; z-index: 1; }
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 2.5rem;
+    background: rgba(5, 5, 16, 0.35);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .logo {
+    font-weight: 800;
+    letter-spacing: 0.35em;
+    font-size: 1rem;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  nav ul { display: flex; gap: 2rem; list-style: none; }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: color 0.25s;
+  }
+  nav a:hover { color: var(--text); }
+
+  section {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6rem 8vw;
+    max-width: 100%;
+  }
+  .hero { align-items: flex-start; }
+  .hero h1 {
+    font-size: clamp(3rem, 9vw, 7.5rem);
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .hero h1 .grad {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero p {
+    margin-top: 1.4rem;
+    max-width: 34rem;
+    color: var(--muted);
+    font-size: 1.1rem;
+    line-height: 1.7;
+  }
+  .cta {
+    display: inline-block;
+    margin-top: 2.4rem;
+    padding: 0.9rem 2.2rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    background: linear-gradient(90deg, rgba(108,99,255,0.25), rgba(0,229,255,0.18));
+    transition: transform 0.25s, box-shadow 0.25s;
+  }
+  .cta:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(108, 99, 255, 0.35);
+  }
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    animation: bob 2.2s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translate(-50%, 0); opacity: 0.5; }
+    50% { transform: translate(-50%, 10px); opacity: 1; }
+  }
+
+  .label {
+    color: var(--accent2);
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  h2 {
+    font-size: clamp(2rem, 5vw, 3.6rem);
+    font-weight: 800;
+    line-height: 1.1;
+    max-width: 18ch;
+  }
+  .section-text {
+    margin-top: 1.4rem;
+    max-width: 32rem;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+  .right { align-items: flex-end; text-align: right; }
+  .right h2 { max-width: 20ch; }
+  .right .section-text { text-align: right; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 1.4rem;
+    margin-top: 3rem;
+    width: 100%;
+  }
+  .card {
+    padding: 1.8rem;
+    border-radius: 18px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.3s, border-color 0.3s;
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(108,99,255,0.6);
+  }
+  .card .icon { font-size: 1.6rem; }
+  .card h3 { margin: 0.9rem 0 0.5rem; font-size: 1.05rem; }
+  .card p { color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 3rem 1rem 2.5rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: rgba(5,5,16,0.4);
+    backdrop-filter: blur(8px);
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  @media (max-width: 640px) {
+    nav ul { display: none; }
+    section { padding: 5rem 7vw; }
+    .right { align-items: flex-start; text-align: left; }
+    .right .section-text { text-align: left; }
+  }
+</style>
 </head>
 <body>
-    <h1>Welcome to My High-End Website</h1>
-    <p>This is a sample web page.</p>
+
+<canvas id="scene"></canvas>
+
+<nav>
+  <div class="logo">DIMENSION</div>
+  <ul>
+    <li><a href="#home">Home</a></li>
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<div class="ui">
+  <section class="hero" id="home">
+    <h1>Enter the<br><span class="grad">Third Dimension</span></h1>
+    <p>An immersive WebGL experience rendered in real time, right in your browser. Scroll to travel through the scene — every pixel responds to you.</p>
+    <a class="cta" href="#vision">Begin the journey</a>
+    <div class="scroll-hint">Scroll ↓</div>
+  </section>
+
+  <section class="right" id="vision">
+    <div class="reveal">
+      <div class="label">01 — Vision</div>
+      <h2>The web is no longer flat.</h2>
+      <p class="section-text">Modern browsers ship a full GPU pipeline. This page drives thousands of particles and physically-lit geometry at 60 frames per second — no plugins, no installs, just the open web.</p>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="reveal">
+      <div class="label">02 — Features</div>
+      <h2>Built to move.</h2>
+    </div>
+    <div class="cards reveal">
+      <div class="card">
+        <div class="icon">🌀</div>
+        <h3>Real-time 3D</h3>
+        <p>A torus knot, glowing icosahedron and 4,000-star particle field rendered live with Three.js.</p>
+      </div>
+      <div class="card">
+        <div class="icon">🖱️</div>
+        <h3>Interactive</h3>
+        <p>The camera follows your cursor with smooth parallax, making the scene feel alive in your hands.</p>
+      </div>
+      <div class="card">
+        <div class="icon">📜</div>
+        <h3>Scroll-driven</h3>
+        <p>Scrolling flies the camera through the scene, choreographing geometry as you move down the page.</p>
+      </div>
+      <div class="card">
+        <div class="icon">⚡</div>
+        <h3>Zero install</h3>
+        <p>One HTML file. Works on desktop and mobile, scales to any screen, degrades gracefully.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="right" id="contact">
+    <div class="reveal">
+      <div class="label">03 — Contact</div>
+      <h2>Let's build something dimensional.</h2>
+      <p class="section-text">Have an idea that deserves more than a flat page? Reach out and let's bring it into 3D space.</p>
+      <a class="cta" href="mailto:hello@example.com">Say hello</a>
+    </div>
+  </section>
+</div>
+
+<footer>DIMENSION — crafted with Three.js · © 2026</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050510, 0.035);
+
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 0, 9);
+
+// ---------- Lights ----------
+scene.add(new THREE.AmbientLight(0x404060, 0.8));
+const keyLight = new THREE.PointLight(0x6c63ff, 60, 100);
+keyLight.position.set(6, 6, 6);
+scene.add(keyLight);
+const rimLight = new THREE.PointLight(0x00e5ff, 50, 100);
+rimLight.position.set(-6, -4, 4);
+scene.add(rimLight);
+
+// ---------- Hero object: torus knot ----------
+const knot = new THREE.Mesh(
+  new THREE.TorusKnotGeometry(2, 0.55, 220, 36),
+  new THREE.MeshStandardMaterial({
+    color: 0x222244,
+    metalness: 0.85,
+    roughness: 0.25,
+    emissive: 0x1a1440,
+    emissiveIntensity: 0.6
+  })
+);
+knot.position.set(3.2, 0, 0);
+scene.add(knot);
+
+// ---------- Wireframe icosahedron ----------
+const ico = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.6, 1),
+  new THREE.MeshBasicMaterial({ color: 0x00e5ff, wireframe: true, transparent: true, opacity: 0.45 })
+);
+ico.position.set(-4, -6, -4);
+scene.add(ico);
+
+// ---------- Glowing core inside the icosahedron ----------
+const core = new THREE.Mesh(
+  new THREE.SphereGeometry(0.55, 32, 32),
+  new THREE.MeshBasicMaterial({ color: 0x6c63ff })
+);
+ico.add(core);
+
+// ---------- Floating rings ----------
+const rings = new THREE.Group();
+for (let i = 0; i < 3; i++) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(2.4 + i * 0.8, 0.02, 12, 120),
+    new THREE.MeshBasicMaterial({
+      color: i % 2 ? 0x6c63ff : 0x00e5ff,
+      transparent: true,
+      opacity: 0.35 - i * 0.08
+    })
+  );
+  ring.rotation.x = Math.PI / 2 + i * 0.3;
+  rings.add(ring);
+}
+rings.position.set(0, -13, -6);
+scene.add(rings);
+
+// ---------- Star field ----------
+const STAR_COUNT = 4000;
+const starGeo = new THREE.BufferGeometry();
+const positions = new Float32Array(STAR_COUNT * 3);
+const colors = new Float32Array(STAR_COUNT * 3);
+const cA = new THREE.Color(0x6c63ff);
+const cB = new THREE.Color(0x00e5ff);
+const cW = new THREE.Color(0xffffff);
+for (let i = 0; i < STAR_COUNT; i++) {
+  positions[i * 3]     = (Math.random() - 0.5) * 120;
+  positions[i * 3 + 1] = (Math.random() - 0.5) * 120;
+  positions[i * 3 + 2] = (Math.random() - 0.5) * 120;
+  const r = Math.random();
+  const c = r < 0.25 ? cA : r < 0.5 ? cB : cW;
+  colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+  size: 0.08,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false
+}));
+scene.add(stars);
+
+// ---------- Interaction state ----------
+const mouse = { x: 0, y: 0 };
+window.addEventListener('pointermove', (e) => {
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+});
+
+let scrollProgress = 0; // 0 at top → 1 at bottom
+function updateScroll() {
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  scrollProgress = max > 0 ? window.scrollY / max : 0;
+}
+window.addEventListener('scroll', updateScroll, { passive: true });
+updateScroll();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- Animation loop ----------
+const clock = new THREE.Clock();
+function animate() {
+  const t = clock.getElapsedTime();
+
+  knot.rotation.x = t * 0.25;
+  knot.rotation.y = t * 0.35;
+
+  ico.rotation.x = -t * 0.3;
+  ico.rotation.y = t * 0.4;
+  core.scale.setScalar(1 + Math.sin(t * 2.5) * 0.18);
+
+  rings.rotation.z = t * 0.15;
+  rings.children.forEach((ring, i) => {
+    ring.rotation.x = Math.PI / 2 + i * 0.3 + Math.sin(t * 0.4 + i) * 0.25;
+  });
+
+  stars.rotation.y = t * 0.012;
+
+  // Camera flies downward through the scene as the user scrolls,
+  // with gentle mouse parallax layered on top.
+  const targetY = -scrollProgress * 14;
+  camera.position.y += (targetY + mouse.y * 0.6 - camera.position.y) * 0.06;
+  camera.position.x += (mouse.x * 0.9 - camera.position.x) * 0.06;
+  camera.lookAt(0, camera.position.y, 0);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ---------- Scroll reveal for content ----------
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) entry.target.classList.add('visible');
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+</script>
+
 </body>
 </html>
